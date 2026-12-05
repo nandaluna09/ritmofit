@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7f0">
-  <meta name="description" content="Treinos de corpo inteiro 3, 4 ou 5 vezes por semana, com ênfase em pernas e glúteos e as máquinas da chocoZAP Iriso.">
+  <meta name="description" content="Treinos de corpo inteiro 3, 4 ou 5 vezes por semana, com foco em pernas e glúteos e um guia de execução com fotos e vídeos.">
   <title>RitmoFit — Treinos e máquinas da academia</title>
   <link rel="icon" href="./assets/favicon.png" type="image/png">
   <link rel="preload" href="./assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./data.js"></script>
+  <script defer src="./demos.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body id="topo">
@@ -28,6 +29,7 @@
     <symbol id="icon-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></symbol>
     <symbol id="icon-device" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M11 17h2"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
   </svg>
 
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -40,6 +42,7 @@
       </a>
       <nav class="main-nav" aria-label="Navegação principal">
         <a class="nav-link" href="#treinos" aria-current="location">Treinos</a>
+        <a class="nav-link" href="#exercicios">Exercícios</a>
         <a class="nav-link" href="#maquinas">Máquinas</a>
         <a class="week-link" href="#minha-semana"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg><span>Minha semana</span></a>
       </nav>
@@ -130,6 +133,20 @@
       </div>
     </section>
 
+    <section class="exercise-guide" id="exercicios" aria-labelledby="exercise-guide-title">
+      <header class="section-header">
+        <div>
+          <h2 id="exercise-guide-title">Guia de exercícios</h2>
+          <p>Veja como começar, como se mover e assista à demonstração.</p>
+        </div>
+      </header>
+      <div class="demo-filters" role="group" aria-label="Filtrar exercícios">
+        <button type="button" data-demo-filter="bodyweight" aria-pressed="true">Sem máquina</button>
+        <button type="button" data-demo-filter="machine" aria-pressed="false">Com máquina</button>
+      </div>
+      <div class="demo-grid" id="demo-grid"></div>
+    </section>
+
     <section class="catalog" id="maquinas" aria-labelledby="catalog-title">
       <header class="section-header catalog-header">
         <div>
@@ -162,6 +179,11 @@
   <dialog class="machine-dialog" id="machine-dialog" aria-labelledby="machine-dialog-title">
     <form method="dialog"><button class="close-button" aria-label="Fechar detalhes"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
     <div id="machine-dialog-content"></div>
+  </dialog>
+
+  <dialog class="demo-dialog" id="demo-dialog" aria-labelledby="demo-dialog-title">
+    <form method="dialog"><button class="close-button" aria-label="Fechar demonstração"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
+    <div class="demo-dialog-content" id="demo-dialog-content"></div>
   </dialog>
 </body>
 </html>

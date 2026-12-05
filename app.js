@@ -53,6 +53,9 @@ const frequencyButtons = [...document.querySelectorAll("[data-frequency]")];
 const filterButtons = [...document.querySelectorAll("[data-category]")];
 const machineGrid = byId("machine-grid");
 const machineDialog = byId("machine-dialog");
+const demoGrid = byId("demo-grid");
+const demoDialog = byId("demo-dialog");
+const demoFilters = [...document.querySelectorAll("[data-demo-filter]")];
 const dateLabel = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
 
 let frequency = savedFrequency();
@@ -96,6 +99,78 @@ function machinePhoto(id, lazy = true) {
   return `<img src="./assets/machines/${id}.webp" width="140" height="140" alt="" ${lazy ? 'loading="lazy"' : ""}>`;
 }
 
+function demoPhoto(id, index) {
+  const demo = demonstrations[id];
+  if (!demo.photo) {
+    const shape = id === "reverse-lunge" ? "pose-tall" : "pose-wide";
+    return `<span class="pose-image ${shape}"><img src="./assets/demos/${id}-${index + 1}.webp" alt="" decoding="async" loading="lazy"></span>`;
+  }
+  const position = demo.reversePhotos ? 1 - index : index;
+  const shape = demo.stackedPhotos ? "pose-stacked" : "pose-split";
+  return `<span class="pose-image ${shape}" data-position="${position}"><img src="${machinePhotoBase}${demo.photo}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer"></span>`;
+}
+
+function renderDemonstration(id, context) {
+  const exercise = exercises[id];
+  const demo = demonstrations[id];
+  const playerId = `${context}-${id}-video`;
+  const photoCredit = demo.photo
+    ? `Fotos do aparelho · <a href="${machinePhotoSource}" target="_blank" rel="noopener noreferrer">chocoZAP</a>`
+    : "Fotos ilustrativas";
+
+  return `
+    <div class="demonstration">
+      <div class="pose-grid ${demo.photo ? "machine-poses" : "floor-poses"}">
+        ${demo.poses.map((caption, index) => `
+          <figure class="pose">
+            ${demoPhoto(id, index)}
+            <figcaption>${caption}</figcaption>
+          </figure>`).join("")}
+      </div>
+      <div class="demo-actions">
+        <button class="demo-video-button" type="button" data-demo-video="${id}" aria-label="Assistir vídeo de ${exercise.name}" aria-controls="${playerId}" aria-expanded="false">${icon("play")}<span>Assistir vídeo</span></button>
+        <small class="photo-credit">${photoCredit}</small>
+      </div>
+      <div class="demo-video" id="${playerId}" hidden>
+        <div class="demo-player"></div>
+        <div class="video-caption">
+          <span>Vídeo · <a href="${demo.video.page}" target="_blank" rel="noopener noreferrer">${demo.video.source}</a></span>
+          ${demo.gymVideo ? `<a href="https://www.youtube.com/watch?v=${demo.gymVideo}" target="_blank" rel="noopener noreferrer">Vídeo da chocoZAP ${icon("arrow-up-right")}</a>` : ""}
+        </div>
+        ${demo.videoNote ? `<p class="video-note">${demo.videoNote}</p>` : ""}
+      </div>
+    </div>`;
+}
+
+function toggleDemonstrationVideo(button, show) {
+  const id = button.dataset.demoVideo;
+  const region = byId(button.getAttribute("aria-controls"));
+  const player = region.querySelector(".demo-player");
+  const action = show ? "Ocultar vídeo" : "Assistir vídeo";
+  button.setAttribute("aria-expanded", show);
+  button.setAttribute("aria-label", `${action} de ${exercises[id].name}`);
+  button.querySelector("span").textContent = action;
+  region.hidden = !show;
+  player.replaceChildren();
+  if (show) {
+    const video = document.createElement("video");
+    video.setAttribute("aria-label", `Demonstração de ${exercises[id].name}`);
+    video.controls = true;
+    video.playsInline = true;
+    video.muted = true;
+    video.autoplay = true;
+    video.src = demonstrations[id].video.src;
+    video.addEventListener("error", () => {
+      if (!player.contains(video)) return;
+      const message = document.createElement("p");
+      message.textContent = "O vídeo está indisponível aqui. Use o link da fonte abaixo.";
+      message.setAttribute("role", "status");
+      player.replaceChildren(message);
+    }, { once: true });
+    player.append(video);
+  }
+}
+
 function renderProgram() {
   const days = programs[frequency];
   frequencyButtons.forEach((button) => {
@@ -124,7 +199,7 @@ function renderExercise({ id, sets, target, unit }) {
         <span class="exercise-thumbnail" aria-hidden="true">${exercise.machine ? machinePhoto(exercise.machine, false) : icon("activity")}</span>
         <div class="exercise-title">${exercise.name}<small>${exercise.muscles}</small></div>
         <span class="exercise-prescription">${sets} × ${target}<small>${label}</small></span>
-        <button class="exercise-details-button" type="button" aria-expanded="false" aria-controls="${detailId}" aria-label="Ver detalhes de ${exercise.name}">${icon("chevron")}</button>
+        <button class="exercise-details-button" type="button" aria-expanded="false" aria-controls="${detailId}" aria-label="Como fazer ${exercise.name}">${icon("play")}<span>Como fazer</span></button>
         <label class="exercise-check">
           <input type="checkbox" data-exercise="${id}" aria-label="Marcar ${exercise.name} como concluído">
           <span class="exercise-check-mark" aria-hidden="true">${icon("check")}</span>
@@ -139,6 +214,7 @@ function renderExercise({ id, sets, target, unit }) {
             <input id="${loadId}" type="text" inputmode="decimal" autocomplete="off" maxlength="10" data-load="${id}" placeholder="Ex. 20" aria-describedby="${loadId}-message">
             <span id="${loadId}-message" class="load-message" aria-live="polite"></span>
           </div>` : `<p><strong>Peso corporal</strong></p>`}
+        ${renderDemonstration(id, "workout")}
       </div>
     </li>`;
 }
@@ -266,9 +342,12 @@ tabs.addEventListener("keydown", (event) => {
 exerciseList.addEventListener("click", (event) => {
   const button = event.target.closest(".exercise-details-button");
   if (!button) return;
+  const details = byId(button.getAttribute("aria-controls"));
   const expanded = button.getAttribute("aria-expanded") === "true";
   button.setAttribute("aria-expanded", !expanded);
-  byId(button.getAttribute("aria-controls")).hidden = expanded;
+  details.hidden = expanded;
+  const playing = details.querySelector('.demo-video-button[aria-expanded="true"]');
+  if (expanded && playing) toggleDemonstrationVideo(playing, false);
 });
 
 exerciseList.addEventListener("input", (event) => {
@@ -295,6 +374,65 @@ exerciseList.addEventListener("change", (event) => {
   write(entryKey(selectedDay, input.dataset.exercise, "done"), input.checked ? "1" : "0");
   if (newWeek) syncWorkoutInputs();
   renderProgress();
+});
+
+function renderDemoGuide(category) {
+  for (const button of demoFilters) {
+    button.setAttribute("aria-pressed", button.dataset.demoFilter === category);
+  }
+  demoGrid.dataset.category = category;
+  demoGrid.innerHTML = Object.keys(demonstrations)
+    .filter((id) => Boolean(exercises[id].machine) === (category === "machine"))
+    .map((id) => {
+      const { name, muscles, machine } = exercises[id];
+      return `
+        <button class="demo-card" type="button" data-demonstration="${id}" aria-haspopup="dialog">
+          <span class="demo-card-photo">${demoPhoto(id, machine ? 0 : id === "plank" ? 0 : 1)}</span>
+          <span class="demo-card-info">
+            <strong>${name}</strong>
+            <small>${muscles}</small>
+            ${icon("arrow-up-right")}
+          </span>
+        </button>`;
+    }).join("");
+}
+
+for (const button of demoFilters) {
+  button.addEventListener("click", () => renderDemoGuide(button.dataset.demoFilter));
+}
+
+demoGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-demonstration]");
+  if (!button) return;
+  const id = button.dataset.demonstration;
+  const { name, cue, machine } = exercises[id];
+  byId("demo-dialog-content").innerHTML = `
+    <header class="demo-dialog-header">
+      <p class="workout-label">${machine ? "Com máquina" : "Peso corporal"}</p>
+      <h2 id="demo-dialog-title">${name}</h2>
+      <p>${cue}</p>
+    </header>
+    ${renderDemonstration(id, "guide")}`;
+  demoDialog.showModal();
+});
+
+demoDialog.addEventListener("click", (event) => {
+  if (event.target === demoDialog) demoDialog.close();
+});
+
+demoDialog.addEventListener("close", () => {
+  if (!demoDialog.open) byId("demo-dialog-content").replaceChildren();
+});
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-demo-video]");
+  if (!button) return;
+  const show = button.getAttribute("aria-expanded") === "false";
+  for (const other of document.querySelectorAll('.demo-video-button[aria-expanded="true"]')) {
+    if (other !== button) toggleDemonstrationVideo(other, false);
+  }
+  toggleDemonstrationVideo(button, show);
+  if (show) byId(button.getAttribute("aria-controls")).scrollIntoView({ block: "nearest" });
 });
 
 function renderMachines() {
@@ -376,5 +514,6 @@ window.addEventListener("storage", (event) => {
 });
 
 renderProgram();
+renderDemoGuide("bodyweight");
 renderMachines();
 updateNavigation();
