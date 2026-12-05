@@ -2,7 +2,9 @@
 
 Planejador de treino para a chocoZAP Iriso. As rotinas de 3, 4 e 5 dias trabalham o corpo inteiro com ênfase em pernas e glúteos. O catálogo inclui os dez tipos de aparelho mostrados nas capturas da unidade, com nome em português e japonês.
 
-Cada sessão tem séries, repetições, intervalos e instruções. Em **Como fazer**, confira as fotos e o vídeo de cada movimento. Abra os detalhes de um exercício de máquina para anotar a carga usada. O checklist e as cargas são guardados no navegador por semana e por plano.
+Cada sessão tem séries, repetições, intervalos e instruções. Use **Adicionar exercício**, **Trocar** ou **Remover** para personalizar a rotina. Em **Como fazer**, confira fotos e vídeos. Registre a carga em kg diretamente na linha do exercício.
+
+Escolha a data no treino ou no **Calendário**. Cada data guarda a presença, os treinos realizados, o checklist e as cargas no navegador. As sessões registradas guardam a lista de exercícios daquela data. Os registros da versão semanal aparecem em **Registros anteriores** e podem ser vinculados à data real.
 
 ## Abrir o site
 

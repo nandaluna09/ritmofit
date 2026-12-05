@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./data.js"></script>
   <script defer src="./demos.js"></script>
+  <script defer src="./journal.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body id="topo">
@@ -30,6 +31,12 @@
     <symbol id="icon-device" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M11 17h2"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-swap" viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="icon-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="icon-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   </svg>
 
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -44,7 +51,7 @@
         <a class="nav-link" href="#treinos" aria-current="location">Treinos</a>
         <a class="nav-link" href="#exercicios">Exercícios</a>
         <a class="nav-link" href="#maquinas">Máquinas</a>
-        <a class="week-link" href="#minha-semana"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg><span>Minha semana</span></a>
+        <a class="week-link" href="#calendario"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg><span>Calendário</span></a>
       </nav>
     </div>
   </header>
@@ -83,22 +90,73 @@
           <div class="day-tabs" id="day-tabs" role="tablist" aria-label="Dias sugeridos de treino"></div>
           <article class="workout-card" id="workout-day" role="tabpanel" tabindex="0">
             <header class="workout-header">
-              <p class="workout-label"><span id="workout-letter"></span><span class="level" id="workout-level"></span></p>
-              <h3 id="workout-title"></h3>
-              <div class="workout-meta">
-                <span><svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg><span id="workout-time"></span></span>
-                <span><svg class="icon" aria-hidden="true"><use href="#icon-dumbbell"></use></svg><span id="workout-count"></span></span>
+              <div>
+                <p class="workout-label"><span id="workout-letter"></span><span class="level" id="workout-level"></span></p>
+                <h3 id="workout-title"></h3>
+                <div class="workout-meta">
+                  <span><svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg><span id="workout-time"></span></span>
+                  <span><svg class="icon" aria-hidden="true"><use href="#icon-dumbbell"></use></svg><span id="workout-count"></span></span>
+                </div>
+              </div>
+              <div class="workout-date">
+                <label for="workout-date">Data do treino</label>
+                <input id="workout-date" type="date">
               </div>
             </header>
             <div class="exercise-header">
-              <h4>Exercícios</h4>
-              <span id="exercise-progress" role="status"></span>
+              <div class="exercise-header-title">
+                <h4>Exercícios</h4>
+                <span id="exercise-progress" role="status"></span>
+              </div>
+              <button type="button" class="add-exercise-button" id="add-exercise" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>Adicionar exercício</button>
             </div>
             <ol id="exercise-list" class="exercise-list"></ol>
+            <footer class="workout-footer">
+              <span id="workout-feedback" class="workout-feedback" role="status"></span>
+              <button class="finish-workout-button" id="finish-workout" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg><span>Concluir treino</span></button>
+            </footer>
           </article>
         </div>
 
         <aside class="planner-aside" aria-label="Acompanhamento do treino">
+          <section class="calendar-card" id="calendario" aria-labelledby="calendar-title">
+            <header class="calendar-heading">
+              <div class="week-heading">
+                <span class="calendar-icon"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg></span>
+                <h3 id="calendar-title">Calendário de treinos</h3>
+              </div>
+              <button class="calendar-today" id="calendar-today" type="button">Hoje</button>
+            </header>
+            <div class="calendar-month">
+              <button type="button" data-month="-1" aria-label="Mês anterior"><svg class="icon" aria-hidden="true"><use href="#icon-left"></use></svg></button>
+              <h4 id="calendar-month" aria-live="polite"></h4>
+              <button type="button" data-month="1" aria-label="Próximo mês"><svg class="icon" aria-hidden="true"><use href="#icon-right"></use></svg></button>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
+            </div>
+            <div class="calendar-grid" id="calendar-grid" role="group" aria-labelledby="calendar-month"></div>
+            <div class="calendar-legend" aria-label="Legenda do calendário">
+              <span class="legend-present"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>Fui</span>
+              <span class="legend-absent"><svg class="icon" aria-hidden="true"><use href="#icon-minus"></use></svg>Não fui</span>
+              <span class="legend-workout"><svg class="icon" aria-hidden="true"><use href="#icon-dumbbell"></use></svg>Treino registrado</span>
+            </div>
+            <div class="calendar-selection">
+              <h4 id="calendar-date"></h4>
+              <div class="attendance-select" role="group" aria-label="Presença na academia">
+                <button type="button" data-attendance="present" aria-pressed="false">Fui</button>
+                <button type="button" data-attendance="absent" aria-pressed="false">Não fui</button>
+                <span id="attendance-status" role="status"></span>
+              </div>
+              <div class="calendar-sessions" id="calendar-sessions"></div>
+            </div>
+            <details class="legacy-journal" id="legacy-journal" hidden>
+              <summary>Registros anteriores <svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
+              <p>Estes treinos foram salvos por semana. Escolha a data real no calendário para vincular cada registro.</p>
+              <div id="legacy-records"></div>
+            </details>
+          </section>
+
           <section class="week-card" id="minha-semana" aria-labelledby="week-title">
             <header class="week-heading">
               <span class="week-icon"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg></span>
@@ -184,6 +242,15 @@
   <dialog class="demo-dialog" id="demo-dialog" aria-labelledby="demo-dialog-title">
     <form method="dialog"><button class="close-button" aria-label="Fechar demonstração"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
     <div class="demo-dialog-content" id="demo-dialog-content"></div>
+  </dialog>
+
+  <dialog class="exercise-picker" id="exercise-picker" aria-labelledby="exercise-picker-title">
+    <form method="dialog"><button class="close-button" aria-label="Fechar lista de exercícios"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
+    <div class="exercise-picker-content">
+      <h2 id="exercise-picker-title"></h2>
+      <p id="exercise-picker-description"></p>
+      <div class="exercise-options" id="exercise-options"></div>
+    </div>
   </dialog>
 </body>
 </html>
