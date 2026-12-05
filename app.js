@@ -39,6 +39,7 @@ let selectedDay = savedDay();
 let selectedDate = dateKey();
 let displayedMonth = monthStart(selectedDate);
 let pickerContext = null;
+let savingWorkout = false;
 let filter = "Todas";
 
 function savedFrequency() {
@@ -242,10 +243,8 @@ function renderProgress() {
   const summary = `${stats.checked} de ${stats.total} concluídos`;
   progress.classList.toggle("is-complete", stats.complete);
   if (progress.textContent !== summary) progress.textContent = summary;
-  finishWorkoutButton.disabled = !stats.total || (stats.complete && !active.finished);
-  finishWorkoutButton.querySelector("span").textContent = active.finished
-    ? "Reabrir treino"
-    : stats.complete ? "Treino concluído" : "Concluir treino";
+  finishWorkoutButton.disabled = savingWorkout || (!stats.total && !active.finished);
+  finishWorkoutButton.querySelector("span").textContent = active.finished ? "Reabrir treino" : "Concluir treino";
 
   renderWeek();
   renderCalendar(record);
@@ -416,9 +415,10 @@ function updateWorkoutLog({ date, key }, update) {
   return withJournalLock(() => {
     const day = journalFor(date);
     const session = activeSession(date, key, day);
-    if (update(session, day) === false) return;
+    if (update(session, day) === false) return false;
     day.workouts[key] = session;
     saveJournal(date, day);
+    return true;
   });
 }
 
@@ -573,14 +573,31 @@ exerciseList.addEventListener("change", async (event) => {
 });
 
 finishWorkoutButton.addEventListener("click", async () => {
+  if (savingWorkout) return;
   const context = currentContext();
+  const finish = !activeSession(context.date, context.key).finished;
+  savingWorkout = true;
   finishWorkoutButton.disabled = true;
-  await updateWorkoutLog(context, (session, day) => {
-    if (!session.movements.length) return false;
-    session.finished = !session.finished;
-    if (session.finished && !day.attendance) day.attendance = "present";
-  });
-  renderProgress();
+  const feedback = byId("workout-feedback");
+  feedback.textContent = "Salvando treino…";
+  try {
+    const saved = await updateWorkoutLog(context, (session, day) => {
+      if (finish && !session.movements.length) return false;
+      session.finished = finish;
+      session.reopened = !finish;
+      if (finish && !day.attendance) day.attendance = "present";
+    });
+    if (contextIsVisible(context)) {
+      if (!saved) feedback.textContent = "Adicione um exercício para concluir o treino.";
+      else if (!finish) feedback.textContent = "Treino reaberto.";
+      else feedback.textContent = persistentStorage ? "Treino salvo no calendário." : "Treino concluído nesta sessão.";
+    }
+  } catch {
+    if (contextIsVisible(context)) feedback.textContent = "Falha ao salvar. Toque novamente para tentar.";
+  } finally {
+    savingWorkout = false;
+    renderProgress();
+  }
 });
 
 workoutDateInput.addEventListener("change", () => {

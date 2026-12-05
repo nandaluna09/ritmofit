@@ -56,10 +56,20 @@ function readJSON(key) {
   }
 }
 
-function withJournalLock(mutation) {
-  return navigator.locks?.request
-    ? navigator.locks.request(namespace + "edit", mutation)
-    : Promise.resolve(mutation());
+async function withJournalLock(mutation) {
+  let acquired = false;
+  try {
+    const locks = navigator.locks;
+    if (locks?.request) {
+      return await locks.request(namespace + "edit", () => {
+        acquired = true;
+        return mutation();
+      });
+    }
+  } catch (error) {
+    if (acquired) throw error;
+  }
+  return mutation();
 }
 
 function dateKey(date = new Date()) {
@@ -133,7 +143,7 @@ function displayedLoad(value) {
 }
 
 function newSession(movements) {
-  return { movements, checked: [], loads: {}, finished: false, linkedLegacy: [] };
+  return { movements, checked: [], loads: {}, finished: false, reopened: false, linkedLegacy: [] };
 }
 
 function normalizeSession(data) {
@@ -148,6 +158,7 @@ function normalizeSession(data) {
     if (exercises[id]?.machine && load) session.loads[id] = load;
   }
   session.finished = data.finished === true;
+  session.reopened = data.reopened === true && !session.finished;
   if (Array.isArray(data.linkedLegacy)) {
     session.linkedLegacy = data.linkedLegacy.filter((entry) => typeof entry === "string");
   }
@@ -173,8 +184,8 @@ function saveJournal(date, record) {
 function sessionStats(session) {
   const total = session.movements.length;
   const checked = session.movements.filter(({ id }) => session.checked.includes(id)).length;
-  const complete = session.finished || (total > 0 && checked === total);
-  const started = complete || checked > 0 || session.movements.some(({ id }) => Boolean(session.loads[id]));
+  const complete = session.finished || (!session.reopened && total > 0 && checked === total);
+  const started = complete || session.reopened || checked > 0 || session.movements.some(({ id }) => Boolean(session.loads[id]));
   return { total, checked, complete, started };
 }
 
