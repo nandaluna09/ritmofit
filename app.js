@@ -920,7 +920,10 @@ window.addEventListener("storage", (event) => {
   refreshWorkout();
 });
 
-withJournalLock(() => importWorkoutTemplates(initialFrequency)).then(renderProgram);
+withJournalLock(() => importWorkoutTemplates(initialFrequency)).then(() => {
+  renderProgram();
+  if (location.hash === "#mobilidade") byId("mobilidade").scrollIntoView({ behavior: "instant" });
+});
 renderDemoGuide("bodyweight");
 renderMachines();
 updateNavigation();
