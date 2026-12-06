@@ -167,23 +167,25 @@ const exercises = {
   },
 };
 
-function session(day, title, minutes, effort, movements) {
+function session(day, title, minutes, effort, movements, sharedWorkout = null) {
   return {
-    day, title, minutes, effort,
+    day, title, minutes, effort, sharedWorkout,
     movements: movements.map(([id, sets, target, unit = "reps"]) => ({ id, sets, target, unit })),
   };
 }
 
+const legsAndGlutes = [
+  ["leg-press", 3, "10–12"],
+  ["bridge", 2, "12–15"],
+  ["abduction", 2, "12–15"],
+  ["chest-press", 2, "10–12"],
+  ["lat-pulldown", 2, "10–12"],
+  ["dead-bug", 2, "8–10", "por lado"],
+];
+
 const programs = {
   3: [
-    session("Seg", "Pernas e glúteos", "35–45", "moderado", [
-      ["leg-press", 3, "10–12"],
-      ["bridge", 2, "12–15"],
-      ["abduction", 2, "12–15"],
-      ["chest-press", 2, "10–12"],
-      ["lat-pulldown", 2, "10–12"],
-      ["dead-bug", 2, "8–10", "por lado"],
-    ]),
+    session("Seg", "Pernas e glúteos", "35–45", "moderado", legsAndGlutes, "legs-and-glutes"),
     session("Qua", "Posterior e core", "30–40", "moderado", [
       ["reverse-lunge", 2, "8–10", "por lado"],
       ["long-bridge", 2, "10–12"],
@@ -201,14 +203,7 @@ const programs = {
     ]),
   ],
   4: [
-    session("Seg", "Pernas e glúteos", "35–45", "moderado", [
-      ["leg-press", 3, "10–12"],
-      ["bridge", 2, "12–15"],
-      ["abduction", 2, "12–15"],
-      ["chest-press", 2, "10–12"],
-      ["lat-pulldown", 2, "10–12"],
-      ["dead-bug", 2, "8–10", "por lado"],
-    ]),
+    session("Seg", "Pernas e glúteos", "35–45", "moderado", legsAndGlutes, "legs-and-glutes"),
     session("Ter", "Corpo inteiro leve", "25–35", "leve", [
       ["adduction", 1, "12–15"],
       ["long-bridge", 1, "10–12"],
@@ -233,13 +228,7 @@ const programs = {
     ]),
   ],
   5: [
-    session("Seg", "Pernas e glúteos", "30–40", "moderado", [
-      ["leg-press", 3, "10–12"],
-      ["bridge", 2, "12–15"],
-      ["chest-press", 2, "10–12"],
-      ["lat-pulldown", 2, "10–12"],
-      ["dead-bug", 2, "8–10", "por lado"],
-    ]),
+    session("Seg", "Pernas e glúteos", "30–40", "moderado", legsAndGlutes.filter(([id]) => id !== "abduction"), "legs-and-glutes"),
     session("Ter", "Corpo inteiro leve", "25–35", "leve", [
       ["abduction", 1, "12–15"],
       ["adduction", 1, "12–15"],

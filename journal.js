@@ -131,6 +131,29 @@ function savedMovements(key) {
   return validMovements(readJSON(`plan:${key}`)) ?? workoutFor(key).movements;
 }
 
+function sameMovements(first, second) {
+  return first.length === second.length && first.every(({ id, sets, target, unit }) => {
+    const movement = second.find((entry) => entry.id === id);
+    return movement?.sets === sets && movement.unit === unit
+      && movement.target.replace("-", "–") === target.replace("-", "–");
+  });
+}
+
+function workoutsMatch(key, movements, otherKey, otherMovements) {
+  if (key[0] === otherKey[0] || !movements.length || !otherMovements.length) return false;
+  if (sameMovements(movements, otherMovements)) return true;
+  const workout = workoutFor(key);
+  const other = workoutFor(otherKey);
+  return Boolean(workout.sharedWorkout && workout.sharedWorkout === other.sharedWorkout
+    && sameMovements(movements, workout.movements) && sameMovements(otherMovements, other.movements));
+}
+
+function matchingWorkout(key, movements, workouts, matchesStatus) {
+  if (workouts[key] && matchesStatus(sessionStats(workouts[key]))) return key;
+  return Object.keys(workouts).find((otherKey) => matchesStatus(sessionStats(workouts[otherKey]))
+    && workoutsMatch(key, movements, otherKey, workouts[otherKey].movements));
+}
+
 function loadValue(value) {
   const trimmed = typeof value === "string" ? value.trim() : "";
   if (!trimmed) return "";

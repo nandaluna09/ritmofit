@@ -32,6 +32,7 @@ const exercisePicker = byId("exercise-picker");
 const addExerciseButton = byId("add-exercise");
 const finishWorkoutButton = byId("finish-workout");
 const workoutDateInput = byId("workout-date");
+const previousWorkoutButton = byId("previous-workout");
 const legacyRecords = legacyWeeks();
 
 let frequency = savedFrequency();
@@ -148,8 +149,17 @@ function activeWorkoutKey() {
   return workoutKey(frequency, selectedDay);
 }
 
-function activeSession(date, key, record = journalFor(date)) {
-  return record.workouts[key] ?? newSession(savedMovements(key));
+function workoutEntry(date, key, record = journalFor(date)) {
+  const movements = savedMovements(key);
+  const { workouts } = record;
+  const own = workouts[key];
+  if (own && (sessionStats(own).started || !sameMovements(own.movements, movements))) {
+    return { key, session: own };
+  }
+  const originalKey = matchingWorkout(key, movements, workouts, (stats) => stats.complete)
+    ?? matchingWorkout(key, movements, workouts, (stats) => stats.started)
+    ?? key;
+  return { key: originalKey, session: workouts[originalKey] ?? newSession(movements) };
 }
 
 function renderExercise({ id, sets, target, unit }, record, earlierLoads) {
@@ -196,7 +206,7 @@ function renderExercise({ id, sets, target, unit }, record, earlierLoads) {
 function renderWorkout() {
   const key = activeWorkoutKey();
   const workout = workoutFor(key);
-  const record = activeSession(selectedDate, key);
+  const { session: record } = workoutEntry(selectedDate, key);
   for (const tab of tabs.querySelectorAll("[role=tab]")) {
     const active = Number(tab.dataset.day) === selectedDay;
     tab.setAttribute("aria-selected", active);
@@ -226,34 +236,66 @@ function renderWorkout() {
 
 function renderProgress() {
   const record = journalFor(selectedDate);
-  const active = activeSession(selectedDate, activeWorkoutKey(), record);
+  const monday = weekStart(selectedDate);
+  const week = weekNames.map((name, offset) => {
+    const date = shiftDate(monday, offset);
+    return { name, date, record: date === selectedDate ? record : journalFor(date) };
+  });
+  const otherDates = week.filter(({ date }) => date !== selectedDate).reverse();
+  const activeKey = activeWorkoutKey();
+  const active = workoutEntry(selectedDate, activeKey, record);
+  let previousCompletion;
   for (const tab of tabs.querySelectorAll("[role=tab]")) {
     const index = Number(tab.dataset.day);
     const { day, title } = programs[frequency][index];
-    const session = record.workouts[workoutKey(frequency, index)];
-    const complete = session && sessionStats(session).complete;
-    tab.setAttribute("aria-label", `Treino ${letters[index]}, ${weekdays[day]}, ${title}${complete ? ", concluído" : ""}`);
+    const key = workoutKey(frequency, index);
+    const { session } = key === activeKey ? active : workoutEntry(selectedDate, key, record);
+    const complete = sessionStats(session).complete;
+    const previous = complete ? null : previousCompletionFor(key, session.movements, otherDates);
+    if (key === activeKey) previousCompletion = previous;
+    const completedOn = complete ? selectedDate : previous?.date;
+    const status = completedOn ? `, concluído em ${dateLabel.format(localDate(completedOn))}` : "";
+    tab.setAttribute("aria-label", `Treino ${letters[index]}, ${weekdays[day]}, ${title}${status}`);
     const marker = tab.querySelector(".day-icon");
-    marker.classList.toggle("is-done", Boolean(complete));
-    marker.innerHTML = complete ? icon("check") : "";
+    marker.classList.toggle("is-done", Boolean(completedOn));
+    marker.innerHTML = completedOn ? icon("check") : "";
   }
 
-  const stats = sessionStats(active);
+  const stats = sessionStats(active.session);
   const progress = byId("exercise-progress");
   const summary = `${stats.checked} de ${stats.total} concluídos`;
   progress.classList.toggle("is-complete", stats.complete);
   if (progress.textContent !== summary) progress.textContent = summary;
-  finishWorkoutButton.disabled = savingWorkout || (!stats.total && !active.finished);
-  finishWorkoutButton.querySelector("span").textContent = active.finished ? "Reabrir treino" : "Concluir treino";
+  finishWorkoutButton.disabled = savingWorkout || (!stats.total && !active.session.finished);
+  finishWorkoutButton.querySelector("span").textContent = active.session.finished ? "Reabrir treino" : "Concluir treino";
 
-  renderWeek();
+  const origin = byId("workout-origin");
+  origin.hidden = active.key === activeKey;
+  origin.textContent = origin.hidden ? ""
+    : `${stats.complete ? "Concluído" : "Registrado"} no plano ${active.key[0]}× nesta data.`;
+
+  previousWorkoutButton.hidden = !previousCompletion;
+  if (previousCompletion) {
+    const { date, key } = previousCompletion;
+    previousWorkoutButton.dataset.previousDate = date;
+    previousWorkoutButton.dataset.previousKey = key;
+    previousWorkoutButton.textContent = `Concluído em ${dateLabel.format(localDate(date))} · Ver registro`;
+  }
+
+  renderWeek(week);
   renderCalendar(record);
 }
 
-function renderWeek() {
-  const monday = weekStart(selectedDate);
-  const entries = weekNames.map((name, offset) => {
-    const record = journalFor(shiftDate(monday, offset));
+function previousCompletionFor(key, movements, dates) {
+  for (const { date, record } of dates) {
+    const loggedKey = matchingWorkout(key, movements, record.workouts, (stats) => stats.complete);
+    if (loggedKey) return { date, key: loggedKey };
+  }
+  return null;
+}
+
+function renderWeek(week) {
+  const entries = week.map(({ name, record }) => {
     const statuses = Object.values(record.workouts).map(sessionStats);
     return {
       name,
@@ -263,7 +305,7 @@ function renderWeek() {
     };
   });
   const completed = entries.reduce((sum, entry) => sum + entry.complete, 0);
-  byId("week-range").textContent = `${dateLabel.format(localDate(monday))} a ${dateLabel.format(localDate(shiftDate(monday, 6)))}`;
+  byId("week-range").textContent = `${dateLabel.format(localDate(week[0].date))} a ${dateLabel.format(localDate(week[6].date))}`;
   byId("week-completed").textContent = completed;
   byId("week-total").textContent = `/${frequency}`;
   byId("week-description").textContent = completed >= frequency
@@ -298,9 +340,15 @@ function selectDate(date) {
   if (!isDateKey(date)) return;
   selectedDate = date;
   displayedMonth = monthStart(date);
-  const recorded = Object.entries(journalFor(date).workouts).filter(([, session]) => sessionStats(session).started);
-  if (recorded.length && !recorded.some(([key]) => key === activeWorkoutKey())) {
-    showRecordedWorkout(recorded[0][0]);
+  const record = journalFor(date);
+  const original = Object.keys(record.workouts).find((key) => sessionStats(record.workouts[key]).started);
+  if (original && !sessionStats(workoutEntry(date, activeWorkoutKey(), record).session).started) {
+    const match = programs[frequency].findIndex((_, index) => {
+      const { session } = workoutEntry(date, workoutKey(frequency, index), record);
+      return sessionStats(session).started;
+    });
+    if (match >= 0) selectedDay = match;
+    else showRecordedWorkout(original);
   }
   renderProgram();
 }
@@ -414,9 +462,9 @@ function contextIsVisible({ date, key }) {
 function updateWorkoutLog({ date, key }, update) {
   return withJournalLock(() => {
     const day = journalFor(date);
-    const session = activeSession(date, key, day);
+    const { key: storedKey, session } = workoutEntry(date, key, day);
     if (update(session, day) === false) return false;
-    day.workouts[key] = session;
+    day.workouts[storedKey] = session;
     saveJournal(date, day);
     return true;
   });
@@ -433,38 +481,43 @@ function movementPreset(key, id) {
 function editMovements({ date, key }, modify) {
   return withJournalLock(() => {
     const day = journalFor(date);
-    const session = activeSession(date, key, day);
+    const { key: storedKey, session } = workoutEntry(date, key, day);
     const next = modify(session.movements);
-    if (!next) return false;
-    const editsTemplate = date === dateKey();
+    if (!next) return null;
+    const editsTemplate = date === dateKey() && key === storedKey;
     if (editsTemplate) write(`plan:${key}`, JSON.stringify(next));
-    if (!editsTemplate || day.workouts[key]) {
+    if (!editsTemplate || day.workouts[storedKey]) {
       session.movements = next;
-      day.workouts[key] = session;
+      day.workouts[storedKey] = session;
       saveJournal(date, day);
     }
-    return true;
+    return storedKey;
   });
 }
 
-function applyWorkoutEdit(context, message, focusId) {
+function applyWorkoutEdit(context, storedKey, message, focusId) {
   if (!contextIsVisible(context)) {
     renderProgress();
     return;
   }
-  renderWorkout();
+  if (storedKey !== workoutEntry(context.date, context.key).key) {
+    showRecordedWorkout(storedKey);
+    renderProgram();
+  } else {
+    renderWorkout();
+  }
   byId("workout-feedback").textContent = message;
   (focusId ? exerciseList.querySelector(`[data-swap="${focusId}"]`) : addExerciseButton)?.focus({ preventScroll: true });
 }
 
 function openExercisePicker(replaceId = "") {
   const context = currentContext();
-  const existing = activeSession(context.date, context.key).movements;
-  const used = new Set(existing.map(({ id }) => id));
+  const { key: storedKey, session } = workoutEntry(context.date, context.key);
+  const used = new Set(session.movements.map(({ id }) => id));
   const options = Object.keys(exercises).filter((id) => !used.has(id));
   pickerContext = { ...context, replaceId };
   byId("exercise-picker-title").textContent = replaceId ? "Trocar exercício" : "Adicionar exercício";
-  const scope = context.date === dateKey()
+  const scope = context.date === dateKey() && storedKey === context.key
     ? "A alteração será usada nas próximas sessões deste treino."
     : `A alteração vale para ${fullDateLabel.format(localDate(context.date))}.`;
   const introduction = replaceId ? `Escolha o substituto de ${exercises[replaceId].name}. ` : "";
@@ -472,7 +525,7 @@ function openExercisePicker(replaceId = "") {
   byId("exercise-options").innerHTML = options.length
     ? options.map((id) => {
       const exercise = exercises[id];
-      const { sets, target, unit } = movementPreset(context.key, id);
+      const { sets, target, unit } = movementPreset(storedKey, id);
       const label = { reps: "reps", "por lado": "por lado", s: "s" }[unit];
       return `
         <button type="button" class="exercise-option" data-pick-exercise="${id}">
@@ -497,16 +550,16 @@ byId("exercise-options").addEventListener("click", async (event) => {
   const context = pickerContext;
   const { key, replaceId } = context;
   const id = option.dataset.pickExercise;
-  const choice = movementPreset(key, id);
+  const choice = movementPreset(workoutEntry(context.date, key).key, id);
   option.disabled = true;
-  const changed = await editMovements(context, (movements) => {
+  const storedKey = await editMovements(context, (movements) => {
     if (movements.some((movement) => movement.id === id)) return null;
     if (!replaceId) return [...movements, choice];
     if (!movements.some((movement) => movement.id === replaceId)) return null;
     return movements.map((movement) => movement.id === replaceId ? choice : movement);
   });
   exercisePicker.close();
-  if (changed) applyWorkoutEdit(context, replaceId ? "Exercício trocado." : "Exercício adicionado.", replaceId ? id : "");
+  if (storedKey) applyWorkoutEdit(context, storedKey, replaceId ? "Exercício trocado." : "Exercício adicionado.", replaceId ? id : "");
 });
 
 exerciseList.addEventListener("click", async (event) => {
@@ -520,8 +573,8 @@ exerciseList.addEventListener("click", async (event) => {
     const context = currentContext();
     const neighbor = remove.closest("[data-movement]").nextElementSibling?.dataset.movement;
     remove.disabled = true;
-    const changed = await editMovements(context, (movements) => movements.filter(({ id }) => id !== remove.dataset.remove));
-    if (changed) applyWorkoutEdit(context, "Exercício removido.", neighbor);
+    const storedKey = await editMovements(context, (movements) => movements.filter(({ id }) => id !== remove.dataset.remove));
+    if (storedKey) applyWorkoutEdit(context, storedKey, "Exercício removido.", neighbor);
     return;
   }
   const button = event.target.closest(".exercise-details-button");
@@ -549,7 +602,7 @@ exerciseList.addEventListener("input", async (event) => {
     if (load) session.loads[id] = load;
     else delete session.loads[id];
   });
-  renderProgress();
+  refreshWorkout();
 });
 
 exerciseList.addEventListener("change", async (event) => {
@@ -569,13 +622,13 @@ exerciseList.addEventListener("change", async (event) => {
     }
     session.checked = [...checkedIds];
   });
-  renderProgress();
+  refreshWorkout();
 });
 
 finishWorkoutButton.addEventListener("click", async () => {
   if (savingWorkout) return;
   const context = currentContext();
-  const finish = !activeSession(context.date, context.key).finished;
+  const finish = !workoutEntry(context.date, context.key).session.finished;
   savingWorkout = true;
   finishWorkoutButton.disabled = true;
   const feedback = byId("workout-feedback");
@@ -603,6 +656,13 @@ finishWorkoutButton.addEventListener("click", async () => {
 workoutDateInput.addEventListener("change", () => {
   if (isDateKey(workoutDateInput.value)) selectDate(workoutDateInput.value);
   else workoutDateInput.value = selectedDate;
+});
+
+previousWorkoutButton.addEventListener("click", () => {
+  const { previousDate, previousKey } = previousWorkoutButton.dataset;
+  if (workoutEntry(previousDate, activeWorkoutKey()).key !== previousKey) showRecordedWorkout(previousKey);
+  selectDate(previousDate);
+  workoutDateInput.focus({ preventScroll: true });
 });
 
 byId("calendar-today").addEventListener("click", () => selectDate(dateKey()));
@@ -814,19 +874,8 @@ window.addEventListener("focus", () => {
   else renderProgress();
 });
 
-window.addEventListener("storage", (event) => {
-  if (event.key !== null && !event.key.startsWith(namespace)) return;
-  if (event.key === `${namespace}frequency`) {
-    const nextFrequency = savedFrequency();
-    if (nextFrequency !== frequency) {
-      frequency = nextFrequency;
-      selectedDay = savedDay();
-      renderProgram();
-      return;
-    }
-  }
-  const key = activeWorkoutKey();
-  const session = activeSession(selectedDate, key);
+function refreshWorkout() {
+  const { session } = workoutEntry(selectedDate, activeWorkoutKey());
   const shown = [...exerciseList.querySelectorAll("[data-movement]")].map((row) => row.dataset.movement);
   if (shown.join() !== session.movements.map(({ id }) => id).join()) {
     renderWorkout();
@@ -839,6 +888,20 @@ window.addEventListener("storage", (event) => {
     if (input !== document.activeElement) input.value = displayedLoad(session.loads[input.dataset.load] ?? "");
   }
   renderProgress();
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== null && !event.key.startsWith(namespace)) return;
+  if (event.key === `${namespace}frequency`) {
+    const nextFrequency = savedFrequency();
+    if (nextFrequency !== frequency) {
+      frequency = nextFrequency;
+      selectedDay = savedDay();
+      renderProgram();
+      return;
+    }
+  }
+  refreshWorkout();
 });
 
 renderProgram();
