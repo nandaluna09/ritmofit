@@ -14,6 +14,7 @@ const weekdays = {
 const tabs = byId("day-tabs");
 const workoutPanel = byId("workout-day");
 const exerciseList = byId("exercise-list");
+const mobilityList = byId("mobility-list");
 const frequencyButtons = [...document.querySelectorAll("[data-frequency]")];
 const filterButtons = [...document.querySelectorAll("[data-category]")];
 const machineGrid = byId("machine-grid");
@@ -69,9 +70,7 @@ function demoPhoto(id, index) {
 }
 
 function renderDemonstration(id, context) {
-  const exercise = exercises[id];
   const demo = demonstrations[id];
-  const playerId = `${context}-${id}-video`;
   const photoCredit = demo.photo
     ? `Fotos do aparelho · <a href="${machinePhotoSource}" target="_blank" rel="noopener noreferrer">chocoZAP</a>`
     : "Fotos ilustrativas";
@@ -85,39 +84,48 @@ function renderDemonstration(id, context) {
             <figcaption>${caption}</figcaption>
           </figure>`).join("")}
       </div>
-      <div class="demo-actions">
-        <button class="demo-video-button" type="button" data-demo-video="${id}" aria-label="Assistir vídeo de ${exercise.name}" aria-controls="${playerId}" aria-expanded="false">${icon("play")}<span>Assistir vídeo</span></button>
-        <small class="photo-credit">${photoCredit}</small>
+      ${renderVideoControls(id, context, exercises[id].name, demo, photoCredit)}
+    </div>`;
+}
+
+function renderVideoControls(id, context, name, demo, photoCredit = "") {
+  const playerId = `${context}-${id}-video`;
+  return `
+    <div class="demo-actions">
+      <button class="demo-video-button" type="button" data-demo-video="${id}" aria-label="Assistir vídeo de ${name}" aria-controls="${playerId}" aria-expanded="false">${icon("play")}<span>Assistir vídeo</span></button>
+      ${photoCredit ? `<small class="photo-credit">${photoCredit}</small>` : ""}
+    </div>
+    <div class="demo-video" id="${playerId}" hidden>
+      <div class="demo-player"></div>
+      <div class="video-caption">
+        <span>Vídeo · <a href="${demo.video.page}" target="_blank" rel="noopener noreferrer">${demo.video.source}</a></span>
+        ${demo.gymVideo ? `<a href="https://www.youtube.com/watch?v=${demo.gymVideo}" target="_blank" rel="noopener noreferrer">Vídeo da chocoZAP ${icon("arrow-up-right")}</a>` : ""}
       </div>
-      <div class="demo-video" id="${playerId}" hidden>
-        <div class="demo-player"></div>
-        <div class="video-caption">
-          <span>Vídeo · <a href="${demo.video.page}" target="_blank" rel="noopener noreferrer">${demo.video.source}</a></span>
-          ${demo.gymVideo ? `<a href="https://www.youtube.com/watch?v=${demo.gymVideo}" target="_blank" rel="noopener noreferrer">Vídeo da chocoZAP ${icon("arrow-up-right")}</a>` : ""}
-        </div>
-        ${demo.videoNote ? `<p class="video-note">${demo.videoNote}</p>` : ""}
-      </div>
+      ${demo.videoNote ? `<p class="video-note">${demo.videoNote}</p>` : ""}
     </div>`;
 }
 
 function toggleDemonstrationVideo(button, show) {
   const id = button.dataset.demoVideo;
+  const { name } = exercises[id] ?? mobilityMoves[id];
+  const { video: source } = demonstrations[id] ?? mobilityMoves[id];
   const region = byId(button.getAttribute("aria-controls"));
   const player = region.querySelector(".demo-player");
   const action = show ? "Ocultar vídeo" : "Assistir vídeo";
   button.setAttribute("aria-expanded", show);
-  button.setAttribute("aria-label", `${action} de ${exercises[id].name}`);
+  button.setAttribute("aria-label", `${action} de ${name}`);
   button.querySelector("span").textContent = action;
   region.hidden = !show;
+  player.querySelector("video")?.pause();
   player.replaceChildren();
   if (show) {
     const video = document.createElement("video");
-    video.setAttribute("aria-label", `Demonstração de ${exercises[id].name}`);
+    video.setAttribute("aria-label", `Demonstração de ${name}`);
     video.controls = true;
     video.playsInline = true;
     video.muted = true;
     video.autoplay = true;
-    video.src = demonstrations[id].video.src;
+    video.src = source.src;
     video.addEventListener("error", () => {
       if (!player.contains(video)) return;
       const message = document.createElement("p");
@@ -194,6 +202,41 @@ function renderExercise({ id, sets, target, unit }, record, earlierLoads) {
     </li>`;
 }
 
+function renderMobility(letter) {
+  if (mobilityList.dataset.letter === letter) return;
+  mobilityList.querySelector("video")?.pause();
+  const { focus, minutes, steps } = mobilityRoutines[letter];
+  byId("mobility-focus").textContent = focus;
+  byId("mobility-time").textContent = minutes;
+  mobilityList.dataset.letter = letter;
+  mobilityList.innerHTML = steps.map(([id, dose]) => {
+    const move = mobilityMoves[id];
+    return `
+      <li>
+        <details class="mobility-step">
+          <summary>
+            <span><strong>${move.name}</strong><small>${dose}</small></span>
+            ${icon("chevron")}
+          </summary>
+          <div class="mobility-instructions">
+            <p>${move.cue}</p>
+            <figure class="pose mobility-photo">
+              <img src="./assets/demos/mobility-${id}.webp" width="640" height="360" alt="${move.photoAlt}" loading="lazy" decoding="async">
+              <figcaption class="photo-credit">Imagem da demonstração · <a href="${move.video.page}" target="_blank" rel="noopener noreferrer">${move.video.source}</a></figcaption>
+            </figure>
+            ${renderVideoControls(id, "mobility", move.name, move)}
+          </div>
+        </details>
+      </li>`;
+  }).join("");
+}
+
+mobilityList.addEventListener("toggle", (event) => {
+  if (event.target.open) return;
+  const playing = event.target.querySelector('.demo-video-button[aria-expanded="true"]');
+  if (playing) toggleDemonstrationVideo(playing, false);
+}, true);
+
 function renderWorkout() {
   const letter = activeWorkoutLetter();
   const workout = workoutTemplates[letter];
@@ -222,6 +265,7 @@ function renderWorkout() {
   exerciseList.innerHTML = count
     ? record.movements.map((movement) => renderExercise(movement, record, earlierLoads)).join("")
     : '<li class="empty-workout">Este treino está vazio. Use o botão Adicionar exercício para montar a lista.</li>';
+  renderMobility(letter);
   renderProgress();
 }
 

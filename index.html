@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7f0">
-  <meta name="description" content="Treinos de corpo inteiro 3, 4 ou 5 vezes por semana, com foco em pernas e glúteos e um guia de execução com fotos e vídeos.">
+  <meta name="description" content="Treinos de corpo inteiro 3, 4 ou 5 vezes por semana, com foco em pernas e glúteos, mobilidade para o espacate e guias com fotos e vídeos.">
   <title>RitmoFit — Treinos e máquinas da academia</title>
   <link rel="icon" href="./assets/favicon.png" type="image/png">
   <link rel="preload" href="./assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=4">
+  <link rel="stylesheet" href="./styles.css?v=5">
   <script defer src="./data.js?v=4"></script>
   <script defer src="./demos.js"></script>
+  <script defer src="./mobility.js"></script>
   <script defer src="./journal.js?v=4"></script>
-  <script defer src="./app.js?v=4"></script>
+  <script defer src="./app.js?v=5"></script>
 </head>
 <body id="topo">
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -96,6 +97,7 @@
                 <div class="workout-meta">
                   <span><svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg><span id="workout-time"></span></span>
                   <span><svg class="icon" aria-hidden="true"><use href="#icon-dumbbell"></use></svg><span id="workout-count"></span></span>
+                  <a class="mobility-jump" href="#mobilidade"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-down"></use></svg>Alongar para o espacate</a>
                 </div>
                 <p class="workout-status" id="workout-status" role="status" hidden>Concluído nesta data.</p>
                 <button class="previous-workout" id="previous-workout" type="button" hidden></button>
@@ -117,6 +119,22 @@
               <span id="workout-feedback" class="workout-feedback" role="status"></span>
               <button class="finish-workout-button" id="finish-workout" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg><span>Concluir treino</span></button>
             </footer>
+            <section class="mobility-panel" id="mobilidade" aria-labelledby="mobility-title" tabindex="-1">
+              <header class="mobility-heading">
+                <div>
+                  <h4 id="mobility-title">Mobilidade para o espacate</h4>
+                  <p id="mobility-focus"></p>
+                </div>
+                <span class="mobility-time"><svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg><span id="mobility-time"></span></span>
+              </header>
+              <p class="mobility-timing">Faça após o treino, com o corpo aquecido. Toque em um movimento para ver como fazer.</p>
+              <ol class="mobility-list" id="mobility-list"></ol>
+              <details class="mobility-guide">
+                <summary>Como progredir <svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
+                <p>Se fizer a rotina em outro horário, caminhe de 5 a 10 minutos antes. Comece com uma série de cada movimento e use o menor tempo indicado. Respire e mantenha uma tensão leve. Pare se sentir dor, pontada ou formigamento. <a href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20047931" target="_blank" rel="noopener noreferrer">Orientações da Mayo Clinic</a></p>
+                <p>Quando as séries estiverem confortáveis por algumas sessões, aumente a abertura aos poucos. No frontal, use um apoio alto e pratique com as duas pernas à frente, uma de cada vez. No lateral, aumente a distância entre os calcanhares mantendo o controle.</p>
+              </details>
+            </section>
           </article>
         </div>
 

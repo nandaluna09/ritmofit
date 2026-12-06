@@ -138,6 +138,8 @@ img { display: block; max-width: 100%; }
 .workout-meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: .78rem; font-weight: 700; }
 .workout-meta > span { display: inline-flex; align-items: center; gap: 5px; }
 .workout-meta .icon { color: #5a6d49; }
+.mobility-jump { display: inline-flex; align-items: center; gap: 4px; color: var(--moss); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.mobility-jump:hover { color: #25351e; }
 .workout-status, .previous-workout { margin-top: 7px; color: #3a5716; font-size: .75rem; font-weight: 800; }
 .previous-workout { min-height: 32px; padding: 0; border: 0; background: transparent; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .previous-workout:hover { color: #25351e; }
@@ -187,6 +189,32 @@ img { display: block; max-width: 100%; }
 .workout-feedback { color: var(--moss); font-size: .73rem; font-weight: 750; }
 .finish-workout-button { background: #25351e; color: #fafdf7; border-color: #25351e; }
 .finish-workout-button:hover { background: #35482a; }
+
+.mobility-panel { border-top: 1px solid #dce6ce; padding: 17px 20px 19px; background: #f1f5e9; }
+.mobility-panel:focus-visible { outline-offset: -3px; }
+.mobility-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 15px; }
+.mobility-heading h4 { font-size: 1.08rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
+.mobility-heading p { margin-top: 3px; color: #46583b; font-size: .82rem; font-weight: 750; }
+.mobility-time { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border: 1px solid #cfddbf; border-radius: 6px; background: #f9fcf4; color: var(--moss); font-size: .73rem; font-weight: 800; white-space: nowrap; }
+.mobility-timing { margin-top: 8px; color: var(--muted); font-size: .76rem; }
+.mobility-list { display: grid; gap: 7px; list-style: none; margin: 12px 0 0; padding: 0; }
+.mobility-step { border: 1px solid #dbe3d3; border-radius: 9px; background: #fff; }
+.mobility-step summary, .mobility-guide summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
+.mobility-step summary::-webkit-details-marker, .mobility-guide summary::-webkit-details-marker { display: none; }
+.mobility-step summary { min-height: 54px; padding: 8px 10px; text-align: left; }
+.mobility-step summary strong, .mobility-step summary small { display: block; }
+.mobility-step summary strong { font-size: .84rem; font-weight: 800; line-height: 1.25; }
+.mobility-step summary small { margin-top: 3px; color: var(--moss); font-size: .73rem; font-weight: 750; }
+.mobility-step summary .icon, .mobility-guide summary .icon { color: var(--moss); }
+.mobility-panel details[open] > summary > .icon { transform: rotate(180deg); }
+.mobility-step[open] summary { border-bottom: 1px solid #ebefe5; }
+.mobility-instructions { padding: 10px; color: var(--muted); font-size: .8rem; }
+.mobility-photo { width: min(100%, 420px); margin-top: 10px; }
+.mobility-photo img { width: 100%; height: auto; background: #eceee3; }
+.mobility-guide { margin-top: 11px; color: #495843; font-size: .76rem; }
+.mobility-guide summary { min-height: 36px; justify-content: flex-start; gap: 6px; color: var(--moss); font-weight: 800; }
+.mobility-guide p + p { margin-top: 7px; }
+.mobility-guide a { color: var(--moss); font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
 
 .planner-aside { display: grid; gap: 14px; }
 .week-card { border-radius: var(--radius); padding: 18px 19px; background: var(--dark); color: #f8fbf3; }
@@ -437,6 +465,7 @@ img { display: block; max-width: 100%; }
   .load-field { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; max-width: none; }
   .load-field input { min-height: 31px; width: 58px; padding-inline: 5px; }
   .workout-footer { padding: 8px 11px; }
+  .mobility-panel { padding: 13px 11px 15px; }
   .exercise-check { width: 33px; height: 40px; }
   .exercise-check-mark { width: 20px; height: 20px; }
   .planner-aside { grid-template-columns: minmax(0, 1fr); }
