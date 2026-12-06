@@ -8,11 +8,11 @@
   <title>RitmoFit — Treinos e máquinas da academia</title>
   <link rel="icon" href="./assets/favicon.png" type="image/png">
   <link rel="preload" href="./assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script defer src="./data.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script defer src="./data.js?v=4"></script>
   <script defer src="./demos.js"></script>
-  <script defer src="./journal.js?v=3"></script>
-  <script defer src="./app.js?v=3"></script>
+  <script defer src="./journal.js?v=4"></script>
+  <script defer src="./app.js?v=4"></script>
 </head>
 <body id="topo">
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -73,7 +73,7 @@
       <header class="section-header planner-header">
         <div>
           <h2 id="planner-title">Seu plano de treino</h2>
-          <p>Escolha a frequência que combina com a sua semana.</p>
+          <p>Cada treino mantém a mesma rotina ao mudar de frequência.</p>
         </div>
         <div class="frequency">
           <span class="frequency-label" aria-hidden="true">Treinos por semana</span>
@@ -97,7 +97,7 @@
                   <span><svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg><span id="workout-time"></span></span>
                   <span><svg class="icon" aria-hidden="true"><use href="#icon-dumbbell"></use></svg><span id="workout-count"></span></span>
                 </div>
-                <p class="workout-origin" id="workout-origin" role="status" hidden></p>
+                <p class="workout-status" id="workout-status" role="status" hidden>Concluído nesta data.</p>
                 <button class="previous-workout" id="previous-workout" type="button" hidden></button>
               </div>
               <div class="workout-date">

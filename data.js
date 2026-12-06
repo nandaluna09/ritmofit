@@ -167,9 +167,9 @@ const exercises = {
   },
 };
 
-function session(day, title, minutes, effort, movements, sharedWorkout = null) {
+function session(day, title, minutes, effort, movements) {
   return {
-    day, title, minutes, effort, sharedWorkout,
+    day, title, minutes, effort,
     movements: movements.map(([id, sets, target, unit = "reps"]) => ({ id, sets, target, unit })),
   };
 }
@@ -183,9 +183,10 @@ const legsAndGlutes = [
   ["dead-bug", 2, "8–10", "por lado"],
 ];
 
-const programs = {
+// The original prescriptions let weekly records from older versions keep their exercises.
+const previousPrograms = {
   3: [
-    session("Seg", "Pernas e glúteos", "35–45", "moderado", legsAndGlutes, "legs-and-glutes"),
+    session("Seg", "Pernas e glúteos", "35–45", "moderado", legsAndGlutes),
     session("Qua", "Posterior e core", "30–40", "moderado", [
       ["reverse-lunge", 2, "8–10", "por lado"],
       ["long-bridge", 2, "10–12"],
@@ -203,7 +204,7 @@ const programs = {
     ]),
   ],
   4: [
-    session("Seg", "Pernas e glúteos", "35–45", "moderado", legsAndGlutes, "legs-and-glutes"),
+    session("Seg", "Pernas e glúteos", "35–45", "moderado", legsAndGlutes),
     session("Ter", "Corpo inteiro leve", "25–35", "leve", [
       ["adduction", 1, "12–15"],
       ["long-bridge", 1, "10–12"],
@@ -228,7 +229,7 @@ const programs = {
     ]),
   ],
   5: [
-    session("Seg", "Pernas e glúteos", "30–40", "moderado", legsAndGlutes.filter(([id]) => id !== "abduction"), "legs-and-glutes"),
+    session("Seg", "Pernas e glúteos", "30–40", "moderado", legsAndGlutes.filter(([id]) => id !== "abduction")),
     session("Ter", "Corpo inteiro leve", "25–35", "leve", [
       ["abduction", 1, "12–15"],
       ["adduction", 1, "12–15"],
@@ -260,3 +261,16 @@ const programs = {
     ]),
   ],
 };
+
+const workoutTemplates = {
+  A: previousPrograms[3][0],
+  B: previousPrograms[3][1],
+  C: previousPrograms[3][2],
+  D: previousPrograms[4][3],
+  E: previousPrograms[5][4],
+};
+
+const workoutLetters = Object.keys(workoutTemplates);
+const schedules = Object.fromEntries(Object.entries(previousPrograms).map(([frequency, program]) => [
+  frequency, program.map(({ day }, index) => ({ day, letter: workoutLetters[index] })),
+]));

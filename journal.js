@@ -103,15 +103,6 @@ function monthStart(key, offset = 0) {
   return dateKey(date);
 }
 
-function workoutKey(frequency, index) {
-  return `${frequency}:${index}`;
-}
-
-function workoutFor(key) {
-  const [frequency, index] = key.split(":");
-  return programs[frequency]?.[index];
-}
-
 const activityUnits = ["reps", "por lado", "s"];
 
 function validMovements(movements) {
@@ -127,31 +118,23 @@ function validMovements(movements) {
   });
 }
 
-function savedMovements(key) {
-  return validMovements(readJSON(`plan:${key}`)) ?? workoutFor(key).movements;
+function importWorkoutTemplates(preferredFrequency) {
+  const frequencies = new Set([String(preferredFrequency), ...Object.keys(schedules)]);
+  for (const [index, letter] of workoutLetters.entries()) {
+    if (validMovements(readJSON(`plan:${letter}`))) continue;
+    for (const frequency of frequencies) {
+      if (!schedules[frequency]?.[index]) continue;
+      const movements = validMovements(readJSON(`plan:${frequency}:${index}`));
+      if (movements) {
+        write(`plan:${letter}`, JSON.stringify(movements));
+        break;
+      }
+    }
+  }
 }
 
-function sameMovements(first, second) {
-  return first.length === second.length && first.every(({ id, sets, target, unit }) => {
-    const movement = second.find((entry) => entry.id === id);
-    return movement?.sets === sets && movement.unit === unit
-      && movement.target.replace("-", "–") === target.replace("-", "–");
-  });
-}
-
-function workoutsMatch(key, movements, otherKey, otherMovements) {
-  if (key[0] === otherKey[0] || !movements.length || !otherMovements.length) return false;
-  if (sameMovements(movements, otherMovements)) return true;
-  const workout = workoutFor(key);
-  const other = workoutFor(otherKey);
-  return Boolean(workout.sharedWorkout && workout.sharedWorkout === other.sharedWorkout
-    && sameMovements(movements, workout.movements) && sameMovements(otherMovements, other.movements));
-}
-
-function matchingWorkout(key, movements, workouts, matchesStatus) {
-  if (workouts[key] && matchesStatus(sessionStats(workouts[key]))) return key;
-  return Object.keys(workouts).find((otherKey) => matchesStatus(sessionStats(workouts[otherKey]))
-    && workoutsMatch(key, movements, otherKey, workouts[otherKey].movements));
+function savedMovements(letter) {
+  return validMovements(readJSON(`plan:${letter}`)) ?? workoutTemplates[letter].movements;
 }
 
 function loadValue(value) {
@@ -188,20 +171,49 @@ function normalizeSession(data) {
   return session;
 }
 
+function previousSessionLetter(key) {
+  const match = key.match(/^([345]):([0-4])$/);
+  if (!match) return null;
+  const [, frequency, index] = match;
+  return schedules[frequency][index]?.letter;
+}
+
+function mergePreviousSessions(earlier, later) {
+  const first = sessionStats(earlier);
+  const second = sessionStats(later);
+  const linkedLegacy = [...new Set([...earlier.linkedLegacy, ...later.linkedLegacy])];
+  if (!first.started) return { ...later, linkedLegacy };
+  if (!second.started) return { ...earlier, linkedLegacy };
+  const preferEarlier = first.complete && !second.complete;
+  const primary = preferEarlier ? earlier : later;
+  const secondary = preferEarlier ? later : earlier;
+  const present = new Set(primary.movements.map(({ id }) => id));
+  const finished = first.complete || second.complete;
+  return {
+    movements: [...primary.movements, ...secondary.movements.filter(({ id }) => !present.has(id))],
+    checked: [...new Set([...earlier.checked, ...later.checked])],
+    loads: { ...secondary.loads, ...primary.loads },
+    finished,
+    reopened: !finished && (earlier.reopened || later.reopened),
+    linkedLegacy,
+  };
+}
+
 function journalFor(date) {
-  const data = readJSON(`journal:${date}`);
+  const data = readJSON(`journal-letter:${date}`) ?? readJSON(`journal:${date}`);
   const attendance = ["present", "absent"].includes(data?.attendance) ? data.attendance : "";
   const workouts = {};
   for (const [key, content] of Object.entries(data?.workouts ?? {})) {
-    if (!/^[345]:[0-4]$/.test(key) || !workoutFor(key)) continue;
+    const letter = Object.hasOwn(workoutTemplates, key) ? key : previousSessionLetter(key);
+    if (!letter) continue;
     const session = normalizeSession(content);
-    if (session) workouts[key] = session;
+    if (session) workouts[letter] = workouts[letter] ? mergePreviousSessions(workouts[letter], session) : session;
   }
   return { attendance, workouts };
 }
 
 function saveJournal(date, record) {
-  write(`journal:${date}`, JSON.stringify(record));
+  write(`journal-letter:${date}`, JSON.stringify(record));
 }
 
 function sessionStats(session) {
@@ -213,22 +225,24 @@ function sessionStats(session) {
 }
 
 function historyDates() {
-  return keysWithPrefix("journal:").map((key) => key.slice("journal:".length)).filter(isDateKey).sort().reverse();
+  const keys = [...keysWithPrefix("journal:"), ...keysWithPrefix("journal-letter:")];
+  const dates = keys.map((key) => key.split(":")[1]).filter(isDateKey);
+  return [...new Set(dates)].sort().reverse();
 }
 
-function recentLoadsBefore(date, movements) {
+function recentLoadsBefore(date, letter, movements) {
   const missing = new Set(movements.filter(({ id }) => exercises[id].machine).map(({ id }) => id));
   const loads = {};
   for (const key of historyDates()) {
     if (!missing.size) break;
     if (key >= date) continue;
-    for (const session of Object.values(journalFor(key).workouts).reverse()) {
-      for (const { id } of session.movements) {
-        const load = session.loads[id];
-        if (missing.has(id) && load) {
-          loads[id] = load;
-          missing.delete(id);
-        }
+    const session = journalFor(key).workouts[letter];
+    if (!session) continue;
+    for (const { id } of session.movements) {
+      const load = session.loads[id];
+      if (missing.has(id) && load) {
+        loads[id] = load;
+        missing.delete(id);
       }
     }
   }
@@ -242,19 +256,18 @@ function legacyWeeks() {
     if (!match) continue;
     const [, monday, frequency, letter, exercise, field] = match;
     const index = letter.charCodeAt(0) - 65;
-    const workout = workoutKey(frequency, index);
-    const base = workoutFor(workout);
+    const base = previousPrograms[frequency][index];
     if (!isDateKey(monday) || !base?.movements.some(({ id }) => id === exercise)) continue;
     const raw = read(key);
     const value = field === "load" ? loadValue(raw) : raw === "1";
     if (!value) continue;
-    const id = `${monday}:${workout}`;
-    if (!groups.has(id)) groups.set(id, { id, monday, workout, session: newSession(base.movements) });
+    const id = `${monday}:${frequency}:${index}`;
+    if (!groups.has(id)) groups.set(id, { id, monday, frequency, letter, session: newSession(base.movements) });
     const { session } = groups.get(id);
     if (field === "done") session.checked.push(exercise);
     else session.loads[exercise] = value;
   }
-  return [...groups.values()].sort((a, b) => b.monday.localeCompare(a.monday) || a.workout.localeCompare(b.workout));
+  return [...groups.values()].sort((a, b) => b.monday.localeCompare(a.monday) || a.id.localeCompare(b.id));
 }
 
 function mappedLegacyDates() {
